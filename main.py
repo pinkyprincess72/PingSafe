@@ -2,6 +2,7 @@ import random
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
+import os
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 
@@ -452,4 +453,5 @@ def logout():
 
 if __name__ == "__main__":
     init_db()
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
