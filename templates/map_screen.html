@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PingSafe - Map</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+</head>
+<body>
+  <main class="app-shell">
+    <section class="screen active">
+      <h1>Live Map</h1>
+      <div class="map-layout card">
+        <aside class="friends-panel">
+          <h2>{% if is_public_map %}Users{% else %}Friends{% endif %}</h2>
+          <ul class="friends-list">
+            {% for friend in friends %}
+            <li>
+              <span>
+                {{ friend.username }}
+                {% if friend.location_updated_at %}
+                <br />
+                <small>Updated: {{ friend.location_updated_at }}</small>
+                {% endif %}
+              </span>
+              {% if friend.last_status == "safe" %}
+              <span class="state ok">Safe</span>
+              {% else %}
+              <span class="state warn">No update</span>
+              {% endif %}
+            </li>
+            {% else %}
+            <li><span>No friends added yet.</span></li>
+            {% endfor %}
+          </ul>
+        </aside>
+        <section class="map-panel">
+          <div id="map-canvas" class="map-placeholder"></div>
+        </section>
+      </div>
+      {% if is_public_map %}
+      <a class="btn btn-secondary" href="{{ url_for('registration') }}">Go to Login</a>
+      {% else %}
+      <a class="btn btn-secondary" href="{{ url_for('main_screen') }}">Back to Main</a>
+      {% endif %}
+    </section>
+  </main>
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script id="map-points-data" type="application/json">{{ map_points | tojson }}</script>
+  <script>
+    const mapPoints = JSON.parse(document.getElementById("map-points-data").textContent);
+    const map = L.map("map-canvas");
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    if (mapPoints.length === 0) {
+      map.setView([31.7683, 35.2137], 7);
+      L.popup()
+        .setLatLng([31.7683, 35.2137])
+        .setContent("No locations yet. Press \"I'm Safe\" to share your location.")
+        .openOn(map);
+    } else {
+      const bounds = [];
+      mapPoints.forEach((point) => {
+        const markerColor = point.is_current_user ? "#2563eb" : "#16a34a";
+        const marker = L.circleMarker([point.latitude, point.longitude], {
+          radius: point.is_current_user ? 8 : 6,
+          color: markerColor,
+          fillColor: markerColor,
+          fillOpacity: 0.95,
+          weight: 2
+        }).addTo(map);
+
+        // Show a small activity ring when a friend updated recently.
+        if (!point.is_current_user && point.is_recent_update) {
+          L.circle([point.latitude, point.longitude], {
+            radius: 45,
+            color: "#22c55e",
+            fillColor: "#22c55e",
+            fillOpacity: 0.18,
+            weight: 1
+          }).addTo(map);
+        }
+
+        const labelPrefix = point.is_current_user ? "You" : "Friend";
+        marker.bindPopup(`${labelPrefix}: ${point.username} (${point.user_id})`);
+        bounds.push([point.latitude, point.longitude]);
+      });
+      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+    }
+  </script>
+</body>
+</html>

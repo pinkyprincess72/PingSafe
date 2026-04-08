@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PingSafe - Main</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <main class="app-shell">
+    <section class="screen active">
+      <h1>Welcome, {{ user.username }}</h1>
+      <p class="subtitle">Your user ID: {{ user.user_id }}</p>
+      <div class="card safe-card">
+        <form id="safe-form" method="post" action="{{ url_for('mark_safe') }}">
+          <input type="hidden" id="latitude" name="latitude" />
+          <input type="hidden" id="longitude" name="longitude" />
+          <button class="safe-button" type="submit">I'm Safe</button>
+        </form>
+        {% if user.last_status_at %}
+        <p class="status-message">Status updated at {{ user.last_status_at }}</p>
+        {% if user.last_latitude is not none and user.last_longitude is not none %}
+        <p class="status-message">Last location: {{ user.last_latitude }}, {{ user.last_longitude }}</p>
+        {% endif %}
+        {% else %}
+        <p class="status-message">No recent update</p>
+        {% endif %}
+      </div>
+      <form class="card" method="post" action="{{ url_for('add_friend') }}" style="max-width:520px;">
+        <h2>Add Friend</h2>
+        <label for="friend-user-id">Friend User ID</label>
+        <input id="friend-user-id" name="friend_user_id" type="text" placeholder="e.g. 123456" maxlength="6" required />
+        <button class="btn btn-primary" type="submit">Add Friend</button>
+      </form>
+      {% with messages = get_flashed_messages() %}
+      {% if messages %}
+      <div class="card" style="max-width:520px;">
+        {% for message in messages %}
+        <p class="status-message">{{ message }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+      <div class="card" style="max-width:520px;">
+        <h2>Your Friends</h2>
+        <ul class="friends-list">
+          {% for friend in friends %}
+          <li>
+            <span>{{ friend.username }} ({{ friend.user_id }})</span>
+            {% if friend.last_status == "safe" %}
+            <span class="state ok">Safe</span>
+            {% else %}
+            <span class="state warn">No update</span>
+            {% endif %}
+          </li>
+          {% else %}
+          <li><span>No friends added yet.</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div style="display:flex; gap:0.75rem;">
+        <a class="btn btn-secondary" href="{{ url_for('map_screen') }}">Go to Map</a>
+        <form method="post" action="{{ url_for('logout') }}">
+          <button class="btn btn-secondary" type="submit">Log out</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script>
+    const safeForm = document.getElementById("safe-form");
+    const latitudeInput = document.getElementById("latitude");
+    const longitudeInput = document.getElementById("longitude");
+    let submitting = false;
+
+    safeForm.addEventListener("submit", (event) => {
+      if (submitting) {
+        return;
+      }
+      event.preventDefault();
+
+      if (!navigator.geolocation) {
+        submitting = true;
+        safeForm.submit();
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          latitudeInput.value = position.coords.latitude;
+          longitudeInput.value = position.coords.longitude;
+          submitting = true;
+          safeForm.submit();
+        },
+        () => {
+          submitting = true;
+          safeForm.submit();
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    });
+  </script>
+</body>
+</html>

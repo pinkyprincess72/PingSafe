@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PingSafe - Registration</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <main class="app-shell">
+    <section class="screen active">
+      <h1>Welcome to PingSafe</h1>
+      <p class="subtitle">Register once, then log in with your username.</p>
+      <div class="auth-grid">
+        <form class="card" method="post" action="{{ url_for('registration') }}">
+          <h2>Create Account</h2>
+          <label for="register-username">Username</label>
+          <input id="register-username" name="username" type="text" placeholder="e.g. Alex" required />
+          {% if register_error %}
+          <p class="status-message">{{ register_error }}</p>
+          {% endif %}
+          <button type="submit" class="btn btn-primary">Register</button>
+        </form>
+
+        <form class="card" method="post" action="{{ url_for('login') }}">
+          <h2>Log In</h2>
+          <label for="login-username">Username</label>
+          <input id="login-username" name="username" type="text" placeholder="e.g. Alex" required />
+          {% if login_error %}
+          <p class="status-message">{{ login_error }}</p>
+          {% endif %}
+          <button type="submit" class="btn btn-secondary">Log In</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
